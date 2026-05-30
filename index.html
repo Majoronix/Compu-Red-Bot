@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compu Red Bot | Evolución del Uso de Redes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg: #0A192F;
+    --bg2: #0D2137;
+    --bg3: #112240;
+    --cyan: #00F2FF;
+    --cyan2: #00C9D7;
+    --violet: #8A2BE2;
+    --violet2: #6A1BA8;
+    --green: #00FF88;
+    --red: #FF2D55;
+    --gold: #FFD700;
+    --white: #E8F4FD;
+    --gray: #8892A4;
+    --card: rgba(0,242,255,0.05);
+    --border: rgba(0,242,255,0.15);
+    --glow-cyan: 0 0 20px rgba(0,242,255,0.4);
+    --glow-violet: 0 0 20px rgba(138,43,226,0.4);
+    --glow-green: 0 0 20px rgba(0,255,136,0.5);
+    --glow-red: 0 0 20px rgba(255,45,85,0.5);
+    --font-title: 'Orbitron', monospace;
+    --font-body: 'Rajdhani', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+  }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── CANVAS BACKGROUND ─────────────────────────── */
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.6;
+  }
+
+  .screen {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+  .screen.active { display: flex; }
+
+  /* ── SCROLLBAR ─────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 3px; }
+
+  /* ══════════════════════════════════════════════════
+     NUEVOS ESTILOS: LOGIN Y DASHBOARD PROFESOR
+  ══════════════════════════════════════════════════ */
+  .auth-wrapper {
+    width: 100%;
+    max-width: 500px;
+    margin: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-wrapper::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+  }
+  .auth-input, .auth-select {
+    width: 100%; padding: 14px 16px; margin-bottom: 20px;
+    background: rgba(10,25,47,0.7); border: 1px solid var(--border);
+    color: var(--white); border-radius: 8px;
+    font-family: var(--font-body); font-size: 16px; transition: all 0.3s;
+  }
+  .auth-input:focus, .auth-select:focus { outline: none; border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+  .auth-select option { background: var(--bg); color: var(--white); }
+
+  .avatar-grid {
+    display: flex; justify-content: center; gap: 16px; margin-bottom: 28px;
+  }
+  .avatar-item {
+    font-size: 36px; cursor: pointer; padding: 10px; border-radius: 50%;
+    border: 2px solid transparent; transition: all 0.2s; background: rgba(255,255,255,0.02);
+  }
+  .avatar-item:hover { transform: translateY(-3px); }
+  .avatar-item.active { border-color: var(--cyan); background: rgba(0,242,255,0.1); box-shadow: var(--glow-cyan); transform: scale(1.1); }
+
+  .dashboard-container {
+    width: 100%; max-width: 1000px; margin: 40px auto; padding: 0 20px;
+  }
+  .dashboard-table-wrap {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; overflow-x: auto; margin-top: 20px;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: 16px; border-bottom: 1px solid var(--border); }
+  th { font-family: var(--font-mono); color: var(--cyan); letter-spacing: 2px; font-size: 12px; }
+  td { font-size: 15px; }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+
+  .user-badge {
+    display: flex; align-items: center; gap: 12px; background: rgba(0,242,255,0.05);
+    border: 1px solid var(--border); padding: 8px 16px; border-radius: 20px;
+  }
+  .ub-avatar { font-size: 20px; }
+  .ub-name { font-family: var(--font-title); font-size: 13px; font-weight: 700; }
+  .ub-grade { font-family: var(--font-mono); font-size: 10px; color: var(--gray); border-left: 1px solid var(--border); padding-left: 12px; }
+
+  /* ══════════════════════════════════════════════════
+     PANTALLA DE INICIO (ORIGINAL)
+  ══════════════════════════════════════════════════ */
+  #homeScreen {
+    padding: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(0,242,255,0.08) 0%, transparent 70%),
+                radial-gradient(ellipse at 80% 80%, rgba(138,43,226,0.07) 0%, transparent 60%);
+  }
+
+  .home-header {
+    width: 100%;
+    text-align: center;
+    padding: 48px 24px 32px;
+    position: relative;
+  }
+
+  .home-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 10%; right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  }
+
+  .bot-logo {
+    font-size: 56px;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 0 16px var(--cyan));
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .brand-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+
+  .home-title {
+    font-family: var(--font-title);
+    font-size: clamp(22px, 4vw, 42px);
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--cyan) 0%, #fff 50%, var(--violet) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.15;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+
+  .home-subtitle {
+    font-family: var(--font-body);
+    font-size: clamp(12px, 2vw, 16px);
+    color: var(--gray);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .home-desc {
+    max-width: 640px;
+    margin: 0 auto;
+    font-size: 15px;
+    color: rgba(232,244,253,0.7);
+    line-height: 1.7;
+  }
+
+  /* top bar */
+  .top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    gap: 12px;
+  }
+
+  .top-actions { display: flex; gap: 12px; }
+
+  .btn-sound, .btn-action {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    font-size: 20px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: var(--font-body);
+  }
+  .btn-action { font-size: 14px; color: var(--gray); display: flex; align-items: center; }
+  .btn-sound:hover, .btn-action:hover { background: rgba(0,242,255,0.12); box-shadow: var(--glow-cyan); color: var(--cyan); border-color: var(--cyan); }
+  .btn-sound.muted { color: var(--gray); }
+
+  /* worlds grid */
+  .worlds-section {
+    width: 100%;
+    max-width: 1100px;
+    padding: 40px 24px 60px;
+  }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::before, .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .worlds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+  }
+
+  .world-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 20px;
+    cursor: pointer;
+    transition: all .3s;
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  .world-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--world-color, var(--cyan)) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+
+  .world-card:hover::before { opacity: 0.08; }
+  .world-card:hover {
+    border-color: var(--world-color, var(--cyan));
+    transform: translateY(-4px);
+    box-shadow: 0 8px 32px rgba(0,242,255,0.15);
+  }
+
+  .world-icon { font-size: 48px; margin-bottom: 12px; display: block; filter: drop-shadow(0 0 10px var(--world-color, var(--cyan))); }
+  .world-num { font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--world-color, var(--cyan)); margin-bottom: 6px; }
+  .world-name { font-family: var(--font-title); font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 8px; line-height: 1.3; }
+  .world-era { font-size: 12px; color: var(--gray); line-height: 1.4; }
+  .world-levels-badge { margin-top: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--world-color, var(--cyan)); background: rgba(0,242,255,0.08); border: 1px solid var(--world-color, var(--cyan)); border-radius: 20px; padding: 3px 10px; display: inline-block; }
+
+  .start-btn {
+    display: block; margin: 32px auto 0; background: linear-gradient(135deg, var(--cyan), var(--violet));
+    border: none; color: #fff; font-family: var(--font-title); font-size: 14px; font-weight: 700; letter-spacing: 2px;
+    padding: 14px 40px; border-radius: 40px; cursor: pointer; transition: all .3s; box-shadow: 0 4px 24px rgba(0,242,255,0.25), 0 4px 24px rgba(138,43,226,0.15);
+  }
+  .start-btn:hover { transform: scale(1.05); box-shadow: 0 6px 32px rgba(0,242,255,0.4), 0 6px 32px rgba(138,43,226,0.3); }
+  .start-btn.btn-outline { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); box-shadow: none; }
+  .start-btn.btn-outline:hover { background: rgba(0,242,255,0.1); box-shadow: var(--glow-cyan); }
+
+  /* ══════════════════════════════════════════════════
+     PANTALLA DE LECCIÓN
+  ══════════════════════════════════════════════════ */
+  #lessonScreen { padding: 0; background: radial-gradient(ellipse at 30% 30%, rgba(0,242,255,0.06) 0%, transparent 60%); }
+  .lesson-header { width: 100%; background: linear-gradient(180deg, rgba(0,242,255,0.06) 0%, transparent 100%); border-bottom: 1px solid var(--border); padding: 28px 32px; display: flex; align-items: center; gap: 20px; position: relative; }
+  .lesson-world-icon { font-size: 52px; filter: drop-shadow(0 0 14px currentColor); }
+  .lesson-header-info { flex: 1; }
+  .lesson-world-num { font-family: var(--font-mono); font-size: 11px; letter-spacing: 3px; margin-bottom: 4px; }
+  .lesson-world-name { font-family: var(--font-title); font-size: clamp(18px, 3vw, 28px); font-weight: 700; margin-bottom: 4px; }
+  .lesson-world-sub { font-size: 13px; color: var(--gray); }
+  
+  .btn-back { background: var(--card); border: 1px solid var(--border); color: var(--gray); font-family: var(--font-body); font-size: 13px; padding: 8px 18px; border-radius: 8px; cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 6px; }
+  .btn-back:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  .lesson-body { width: 100%; max-width: 900px; padding: 36px 24px; margin: 0 auto; }
+  .lesson-intro { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 28px; line-height: 1.75; font-size: 15px; color: rgba(232,244,253,0.85); }
+  .key-idea { background: linear-gradient(135deg, rgba(0,242,255,0.08), rgba(138,43,226,0.05)); border: 1px solid rgba(0,242,255,0.3); border-left: 4px solid var(--cyan); border-radius: 12px; padding: 20px 24px; margin-bottom: 28px; }
+  .key-idea-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 3px; color: var(--cyan); margin-bottom: 8px; }
+  .key-idea p { font-size: 15px; font-weight: 600; line-height: 1.6; color: var(--white); }
+  .concepts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 36px; }
+  .concept-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: all .2s; }
+  .concept-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .concept-icon { font-size: 28px; margin-bottom: 10px; }
+  .concept-title { font-family: var(--font-title); font-size: 12px; font-weight: 700; color: var(--cyan); margin-bottom: 6px; }
+  .concept-desc { font-size: 13px; color: rgba(232,244,253,0.7); line-height: 1.5; }
+
+  .btn-start-world { display: block; width: 100%; max-width: 360px; margin: 0 auto; background: linear-gradient(135deg, var(--world-color2, var(--cyan)), var(--violet)); border: none; color: #fff; font-family: var(--font-title); font-size: 13px; font-weight: 700; letter-spacing: 2px; padding: 16px 32px; border-radius: 40px; cursor: pointer; transition: all .3s; text-transform: uppercase; }
+  .btn-start-world:hover { transform: scale(1.04); opacity: 0.9; }
+
+  /* ══════════════════════════════════════════════════
+     PANTALLA DE JUEGO
+  ══════════════════════════════════════════════════ */
+  #gameScreen { padding: 0; min-height: 100vh; }
+  .game-topbar { width: 100%; background: rgba(10,25,47,0.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .game-world-badge { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; color: var(--cyan); background: rgba(0,242,255,0.08); border: 1px solid rgba(0,242,255,0.2); border-radius: 6px; padding: 4px 10px; white-space: nowrap; }
+  .game-level-title { font-family: var(--font-title); font-size: clamp(11px, 2vw, 14px); font-weight: 700; color: var(--white); flex: 1; text-align: center; }
+  .hud-group { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .hud-score, .hud-lives { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 13px; }
+  .hud-score { color: var(--gold); } .hud-lives { color: var(--red); }
+  .hud-icon { font-size: 16px; }
+
+  .progress-container { width: 100%; padding: 10px 20px; background: rgba(10,25,47,0.7); display: flex; align-items: center; gap: 12px; }
+  .progress-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); border-radius: 3px; transition: width .4s ease; }
+  .progress-text { font-family: var(--font-mono); font-size: 11px; color: var(--gray); white-space: nowrap; }
+
+  .timer-container { width: 100%; padding: 8px 20px 0; display: flex; align-items: center; gap: 12px; }
+  .timer-bar-wrap { flex: 1; height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .timer-bar-fill { height: 100%; border-radius: 3px; transition: width 1s linear, background .3s; background: var(--cyan); }
+  .timer-bar-fill.warning { background: var(--gold); }
+  .timer-bar-fill.danger { background: var(--red); animation: pulse-timer 0.5s infinite; }
+  @keyframes pulse-timer { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+  .timer-val { font-family: var(--font-mono); font-size: 13px; min-width: 36px; text-align: right; }
+
+  .game-body { width: 100%; max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+  .level-fragment { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 20px; position: relative; overflow: hidden; }
+  .level-fragment::before { content: 'ESCENARIO'; font-family: var(--font-mono); font-size: 9px; letter-spacing: 3px; color: var(--cyan); position: absolute; top: 12px; right: 16px; opacity: 0.5; }
+  .level-mission { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; color: var(--violet); margin-bottom: 8px; }
+  .level-situation { font-size: 15px; line-height: 1.75; color: rgba(232,244,253,0.85); }
+  .level-hint { margin-top: 14px; background: rgba(138,43,226,0.08); border: 1px solid rgba(138,43,226,0.25); border-radius: 8px; padding: 10px 16px; font-size: 13px; color: rgba(232,244,253,0.65); display: flex; align-items: flex-start; gap: 8px; }
+  .hint-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  .level-question { font-family: var(--font-title); font-size: clamp(15px, 2.5vw, 20px); font-weight: 700; color: var(--white); margin-bottom: 20px; line-height: 1.4; text-shadow: 0 0 20px rgba(0,242,255,0.2); }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 560px) { .options-grid { grid-template-columns: 1fr; } }
+  
+  .option-btn { background: var(--card); border: 1px solid var(--border); color: var(--white); font-family: var(--font-body); font-size: 14px; font-weight: 500; padding: 16px 20px; border-radius: 12px; cursor: pointer; text-align: left; transition: all .2s; line-height: 1.5; position: relative; overflow: hidden; }
+  .option-btn::before { content: attr(data-letter); font-family: var(--font-mono); font-size: 11px; color: var(--cyan); display: block; margin-bottom: 4px; letter-spacing: 1px; }
+  .option-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(0,242,255,0.08); transform: translateY(-2px); box-shadow: var(--glow-cyan); }
+  .option-btn.correct { border-color: var(--green); background: rgba(0,255,136,0.1); box-shadow: var(--glow-green); animation: correctPulse .4s ease; }
+  .option-btn.incorrect { border-color: var(--red); background: rgba(255,45,85,0.1); box-shadow: var(--glow-red); animation: shake .3s ease; }
+
+  @keyframes correctPulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  /* ══════════════════════════════════════════════════
+     MODAL RETROALIMENTACIÓN & END SCREEN
+  ══════════════════════════════════════════════════ */
+  #feedbackModal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(10,25,47,0.88); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 20px; }
+  #feedbackModal.show { display: flex; }
+  .feedback-card { background: var(--bg3); border-radius: 20px; border: 1px solid var(--border); padding: 36px 32px; max-width: 520px; width: 100%; text-align: center; position: relative; overflow: hidden; animation: slideUp .3s ease; }
+  @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .feedback-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--fb-color, var(--green)); border-radius: 20px 20px 0 0; }
+  .feedback-emoji { font-size: 52px; margin-bottom: 12px; filter: drop-shadow(0 0 12px currentColor); }
+  .feedback-status { font-family: var(--font-title); font-size: 22px; font-weight: 900; margin-bottom: 14px; }
+  .feedback-explanation { font-size: 15px; line-height: 1.7; color: rgba(232,244,253,0.8); margin-bottom: 16px; text-align: left; background: rgba(255,255,255,0.03); border-radius: 10px; padding: 16px; }
+  .feedback-remember { font-size: 13px; color: var(--gray); line-height: 1.6; margin-bottom: 20px; font-style: italic; }
+  .feedback-btn { background: linear-gradient(135deg, var(--fb-color, var(--green)), var(--violet)); border: none; color: #fff; font-family: var(--font-title); font-size: 13px; font-weight: 700; letter-spacing: 2px; padding: 14px 36px; border-radius: 40px; cursor: pointer; transition: all .3s; }
+  .feedback-btn:hover { transform: scale(1.05); opacity: 0.9; }
+
+  #confettiCanvas { position: fixed; inset: 0; z-index: 99; pointer-events: none; display: none; }
+  #confettiCanvas.active { display: block; }
+
+  #endScreen { padding: 40px 20px; text-align: center; justify-content: center; }
+  .end-icon { font-size: 80px; margin-bottom: 16px; animation: float 3s infinite; }
+  .end-title { font-family: var(--font-title); font-size: clamp(24px, 5vw, 48px); font-weight: 900; margin-bottom: 12px; }
+  .end-sub { font-size: 16px; color: var(--gray); margin-bottom: 24px; }
+  .end-score-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px 40px; display: inline-block; margin-bottom: 32px; }
+  .end-score-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 3px; color: var(--gray); margin-bottom: 8px; }
+  .end-score-val { font-family: var(--font-title); font-size: 52px; font-weight: 900; color: var(--gold); }
+  .end-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .end-btn { background: var(--card); border: 1px solid var(--border); color: var(--white); font-family: var(--font-title); font-size: 12px; letter-spacing: 2px; padding: 14px 28px; border-radius: 40px; cursor: pointer; transition: all .3s; }
+  .end-btn.primary { background: linear-gradient(135deg, var(--cyan), var(--violet)); border: none; }
+  .end-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,242,255,0.2); }
+
+  .neon-line { height: 1px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); margin: 28px 0; opacity: 0.4; }
+  body::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px); z-index: 999; }
+  /* ════════════════════════════════════════════════════
+   ESTILOS DE LA PORTADA (ADAPTADOS AL JUEGO)
+════════════════════════════════════════════════════ */
+.btn-portada {
+  position: fixed;
+  bottom: 20px;
+  left: 20px; /* A la izquierda para no chocar con Jotform */
+  background: var(--bg2);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  padding: 10px 15px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 8px;
+  box-shadow: var(--glow-cyan);
+  transition: all 0.3s ease;
+  z-index: 990; /* Por encima del juego, debajo de las scanlines */
+}
+
+.btn-portada:hover {
+  background: rgba(0,242,255,0.1);
+  color: var(--white);
+  transform: translateY(-2px);
+}
+
+.modal-portada {
+  display: none;
+  position: fixed;
+  inset: 0; /* Cubre toda la pantalla */
+  background: rgba(10, 25, 47, 0.95);
+  backdrop-filter: blur(8px);
+  z-index: 998; /* Justo debajo del 999 de tus scanlines retro */
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-portada-content {
+  animation: slideUp 0.3s ease; /* Usa la animación que ya tienes creada */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.modal-portada img {
+  max-width: 90vw;
+  max-height: 75vh;
+  border: 2px solid var(--cyan);
+  border-radius: 12px;
+  box-shadow: 0 0 30px rgba(0,242,255,0.2);
+  object-fit: contain;
+}
+
+.btn-cerrar-portada {
+  background: var(--card);
+  border: 1px solid var(--red);
+  color: var(--red);
+  padding: 10px 30px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 40px;
+  transition: all 0.3s ease;
+}
+
+.btn-cerrar-portada:hover {
+  background: rgba(255,45,85,0.1);
+  box-shadow: var(--glow-red);
+  transform: scale(1.05);
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+
+<div id="roleScreen" class="screen active" style="justify-content: center;">
+  <div class="auth-wrapper">
+    <div class="bot-logo">🌐</div>
+    <h1 class="home-title" style="font-size: 28px;">COMPU RED BOT</h1>
+    <p style="color:var(--gray); margin-bottom: 32px; font-size: 15px;">Selecciona tu perfil de acceso</p>
+    
+    <button class="start-btn" onclick="showScreen('studentRegisterScreen')" style="width:100%; margin-top:0; margin-bottom: 16px;">👨‍🎓 SOY ESTUDIANTE</button>
+    <button class="start-btn btn-outline" onclick="showScreen('teacherLoginScreen')" style="width:100%; margin-top:0;">👨‍🏫 SOY PROFESOR</button>
+  </div>
+</div>
+
+<div id="studentRegisterScreen" class="screen" style="justify-content: center;">
+  <div class="auth-wrapper">
+    <h2 class="auth-title" style="font-family: var(--font-title); color: var(--cyan); margin-bottom: 24px;">REGISTRO MISIONERO</h2>
+    
+    <input type="text" id="studentName" class="auth-input" placeholder="Nombre / Apodo de Agente" autocomplete="off">
+    
+    <div style="text-align: left; margin-bottom: 8px; color: var(--gray); font-size: 13px;">Dificultad de la Misión:</div>
+    <select id="studentGrade" class="auth-select">
+      <option value="Primaria">🎒 Primaria (Fácil: 120s, Menos opciones)</option>
+      <option value="Secundaria" selected>📚 Secundaria (Normal: 90s, Pistas activas)</option>
+      <option value="Bachillerato">🎓 Bachillerato (Difícil: 60s, Sin pistas)</option>
+    </select>
+
+    <div style="text-align: left; margin-bottom: 12px; color: var(--gray); font-size: 13px;">Elige tu Avatar:</div>
+    <div class="avatar-grid" id="avatarGrid">
+      <div class="avatar-item active" onclick="selectAvatar(this, '👨‍🚀')">👨‍🚀</div>
+      <div class="avatar-item" onclick="selectAvatar(this, '👩‍💻')">👩‍💻</div>
+      <div class="avatar-item" onclick="selectAvatar(this, '🦸‍♂️')">🦸‍♂️</div>
+      <div class="avatar-item" onclick="selectAvatar(this, '🦹‍♀️')">🦹‍♀️</div>
+      <div class="avatar-item" onclick="selectAvatar(this, '🤖')">🤖</div>
+    </div>
+
+    <button class="start-btn" onclick="registerStudent()" style="width:100%; margin-top:0; margin-bottom: 16px;">ENTRAR A LA RED ⚡</button>
+    <button class="btn-back" onclick="showScreen('roleScreen')" style="justify-content:center; width: 100%;">← VOLVER</button>
+  </div>
+</div>
+
+<div id="teacherLoginScreen" class="screen" style="justify-content: center;">
+  <div class="auth-wrapper">
+    <h2 class="auth-title" style="font-family: var(--font-title); color: var(--cyan); margin-bottom: 10px;">ACCESO COMANDANTE</h2>
+    <p style="color:var(--gray); margin-bottom: 24px; font-size: 13px;">(Contraseña por defecto: admin123)</p>
+    
+    <input type="password" id="teacherPass" class="auth-input" placeholder="Código de acceso">
+    
+    <button class="start-btn" onclick="loginTeacher()" style="width:100%; margin-top:0; margin-bottom: 16px;">ACCEDER AL PANEL 📊</button>
+    <button class="btn-back" onclick="showScreen('roleScreen')" style="justify-content:center; width: 100%;">← VOLVER</button>
+  </div>
+</div>
+
+<div id="teacherDashboardScreen" class="screen">
+  <div class="dashboard-container">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-family: var(--font-title); color: var(--white);">REGISTRO DE AGENTES</h2>
+      <button class="btn-back" onclick="logout()">← SALIR DEL PANEL</button>
+    </div>
+    
+    <div class="dashboard-table-wrap">
+      <table id="gradesTable">
+        <thead>
+          <tr>
+            <th>AVATAR</th>
+            <th>NOMBRE DE AGENTE</th>
+            <th>GRADO (DIFICULTAD)</th>
+            <th>PUNTUACIÓN</th>
+            <th>FECHA DE MISIÓN</th>
+          </tr>
+        </thead>
+        <tbody id="gradesBody">
+          </tbody>
+      </table>
+    </div>
+    <div style="margin-top: 20px; text-align: right;">
+      <button class="btn-back" onclick="clearGrades()" style="display:inline-flex; border-color:var(--red); color:var(--red);">🗑 BORRAR HISTORIAL</button>
+    </div>
+  </div>
+</div>
+
+<div id="homeScreen" class="screen">
+  <div class="top-bar">
+    <div class="user-badge" id="homeUserBadge">
+      <span class="ub-avatar" id="navAvatar">👨‍🚀</span>
+      <span class="ub-name" id="navName">Jugador</span>
+      <span class="ub-grade" id="navGrade">Secundaria</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn-sound" id="soundToggleHome" onclick="toggleSound()" title="Activar/desactivar sonido">🔊</button>
+      <button class="btn-action" onclick="logout()">Salir 🚪</button>
+    </div>
+  </div>
+
+  <div class="home-header">
+    <div class="bot-logo">🌐</div>
+    <p class="brand-tag">COMPU RED BOT · HARDWARE Y REDES</p>
+    <h1 class="home-title">EVOLUCIÓN DEL USO DE REDES</h1>
+    <p class="home-subtitle">Una nueva visión de la evolución de las redes y sus usuarios</p>
+    <p class="home-desc">
+      Explora cómo la infraestructura de red física transformó la interacción humana. 
+      Desde el Dial-up hasta el 5G, descubre la convergencia entre hardware y sociedad digital.
+    </p>
+  </div>
+
+  <div class="worlds-section">
+    <p class="section-label">MUNDOS DISPONIBLES</p>
+    <div class="worlds-grid" id="worldsGrid"></div>
+    <button class="start-btn" onclick="openWorld(0)">⚡ INICIAR MISIÓN</button>
+  </div>
+</div>
+
+<div id="lessonScreen" class="screen">
+  <div class="lesson-header" id="lessonHeader">
+    <div class="lesson-world-icon" id="lessonIcon">🌐</div>
+    <div class="lesson-header-info">
+      <div class="lesson-world-num" id="lessonNum">MUNDO 1</div>
+      <div class="lesson-world-name" id="lessonName">Génesis Digital</div>
+      <div class="lesson-world-sub" id="lessonSub">La Era 1.0</div>
+    </div>
+    <button class="btn-back" onclick="showScreen('homeScreen')">← INICIO</button>
+    <button class="btn-sound btn-sound-small" onclick="toggleSound()" style="font-size:18px;padding:7px 12px;">🔊</button>
+  </div>
+  <div class="lesson-body" id="lessonBody"></div>
+</div>
+
+<div id="gameScreen" class="screen">
+  <div class="game-topbar">
+    <div class="game-world-badge" id="gameWorldBadge">MUNDO 1</div>
+    <div class="game-level-title" id="gameLevelTitle">Nivel 1 - Introducción</div>
+    <div class="hud-group">
+      <div class="hud-score"><span class="hud-icon">⭐</span><span id="scoreDisplay">0</span></div>
+      <div class="hud-lives"><span class="hud-icon">❤️</span><span id="livesDisplay">3</span></div>
+      <button class="btn-sound" onclick="toggleSound()" style="font-size:16px;padding:5px 10px;">🔊</button>
+      <button class="btn-back" onclick="showScreen('homeScreen')" style="font-size:12px;padding:5px 12px;">⌂</button>
+    </div>
+  </div>
+
+  <div class="progress-container">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="progress-text" id="progressText">0 / 20</div>
+  </div>
+
+  <div class="timer-container">
+    <span style="font-family:var(--font-mono);font-size:11px;color:var(--gray);">⏱</span>
+    <div class="timer-bar-wrap">
+      <div class="timer-bar-fill" id="timerBar" style="width:100%"></div>
+    </div>
+    <div class="timer-val" id="timerVal">90s</div>
+  </div>
+
+  <div class="game-body" id="gameBody"></div>
+</div>
+
+<div id="endScreen" class="screen">
+  <div class="end-icon" id="endIcon">🏆</div>
+  <h2 class="end-title" id="endTitle">¡MISIÓN COMPLETADA!</h2>
+  <p class="end-sub" id="endSub">Has completado todos los mundos de Compu Red Bot.</p>
+  <div class="end-score-box">
+    <div class="end-score-label">PUNTUACIÓN FINAL</div>
+    <div class="end-score-val" id="endScore">0</div>
+  </div>
+  <div class="end-btns">
+    <button class="end-btn primary" onclick="showScreen('homeScreen')">🏠 VOLVER A BASE</button>
+    <button class="end-btn" onclick="restartGame()">🔄 REINTENTAR</button>
+  </div>
+</div>
+
+<div id="feedbackModal">
+  <div class="feedback-card" id="feedbackCard">
+    <div class="feedback-emoji" id="fbEmoji">✅</div>
+    <div class="feedback-status" id="fbStatus">¡CORRECTO!</div>
+    <div class="feedback-explanation" id="fbExplanation"></div>
+    <div class="feedback-remember" id="fbRemember"></div>
+    <button class="feedback-btn" id="fbBtn" onclick="nextLevel()">SIGUIENTE NIVEL →</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   DATA — MUNDOS Y NIVELES (INTACTOS)
+════════════════════════════════════════════════════ */
+const WORLDS = [
+  {
+    id: 0,
+    icon: '📡',
+    name: 'Génesis Digital',
+    era: 'La Era 1.0',
+    color: '#00F2FF',
+    intro: 'En los años 90, Internet era un territorio primitivo. Las conexiones Dial-up convertían la línea telefónica en una autopista digital de apenas 56 kbps. Los módems chirriaban, las páginas tardaban minutos en cargar y los primeros foros de texto eran el único espacio social en línea.',
+    keyIdea: 'El hardware de red determina la experiencia del usuario. Un módem de 56kbps no podía transmitir video, lo que limitó la Web 1.0 a páginas estáticas de texto e imágenes básicas.',
+    concepts: [
+      { icon: '📞', title: 'MÓDEM DIAL-UP', desc: 'Dispositivo que modula/demodula señales analógicas para transmitir datos digitales por línea telefónica a 56 kbps máximo.' },
+      { icon: '🖥️', title: 'SERVIDOR WEB BÁSICO', desc: 'Computador que almacena y sirve páginas HTML estáticas. Los primeros usaban Apache en hardware de consumo.' },
+      { icon: '🌐', title: 'WEB 1.0', desc: 'Páginas estáticas, sin interacción. Los usuarios solo leían contenido; no podían publicar ni comentar.' },
+      { icon: '🔗', title: 'PROTOCOLO TCP/IP', desc: 'La base de Internet. Divide la información en paquetes y los dirige por múltiples rutas para llegar al destino.' },
+    ],
+    levels: [
+      {
+        title: 'Nivel 1 · Introducción al Dial-up',
+        mission: 'MISIÓN: Identifica el hardware de conexión',
+        situation: 'Estás en 1996. Tu amigo te dice que quiere descargar una imagen de 1 MB usando su nuevo "computador con Internet". La conexión Dial-up va a velocidad máxima: 56 kbps. Te pregunta cuánto tiempo tardará aproximadamente.',
+        hint: 'Recuerda: 1 byte = 8 bits. A 56 kbps = 56,000 bits por segundo.',
+        question: '¿Cuánto tiempo tardaría en descargarse un archivo de 1 MB a 56 kbps (Dial-up)?',
+        options: ['Menos de 1 segundo', 'Aproximadamente 2 minutos', 'Aproximadamente 2 horas', '10 segundos exactos'],
+        correct: 1,
+        explanation: 'A 56 kbps = 56,000 bits/seg. 1 MB = 8,000,000 bits. Dividiendo: 8,000,000 ÷ 56,000 ≈ 142 segundos ≈ 2.4 minutos. Esta limitación del hardware de red hacía imposible servicios como YouTube.',
+        remember: '🧠 El ancho de banda del hardware de red es el techo de toda experiencia digital. Los ingenieros de red calculan siempre el throughput real antes de diseñar servicios.'
+      },
+      {
+        title: 'Nivel 2 · Componentes de Red Básica',
+        mission: 'MISIÓN: Identifica el componente correcto',
+        situation: 'Un administrador de red en 1998 necesita conectar 5 computadores de una oficina para compartir un único acceso a Internet Dial-up. Todos los equipos tienen tarjetas de red (NIC) instaladas, pero necesitan un dispositivo central que gestione el tráfico.',
+        hint: 'Piensa en el dispositivo que opera en la Capa 2 del modelo OSI y conecta dispositivos en una LAN usando direcciones MAC.',
+        question: '¿Qué dispositivo de red debe usar el administrador para conectar los 5 computadores en red local?',
+        options: ['Repetidor analógico', 'Switch de red (conmutador)', 'Tarjeta de video AGP', 'Disco duro SCSI'],
+        correct: 1,
+        explanation: 'El Switch (conmutador) opera en la Capa 2 del modelo OSI. Usa tablas MAC para dirigir los paquetes solo al puerto de destino, evitando colisiones. En 1998, los switches de 10/100 Mbps eran el estándar para LAN empresariales.',
+        remember: '🧠 Hub vs Switch: El Hub envía datos a todos los puertos (ineficiente). El Switch solo al destino correcto. Esta diferencia de hardware impacta directamente el rendimiento de toda la red.'
+      },
+      {
+        title: 'Nivel 3 · Desafío de Red: Cuello de Botella',
+        mission: 'MISIÓN: Diagnostica el problema de red',
+        situation: 'La empresa NetFirst99 tiene 20 empleados usando Internet Dial-up simultáneamente. La conexión total es 56 kbps compartida. El gerente se queja de que "Internet está caído" cuando en realidad sigue funcionando. Los empleados reportan páginas que no cargan y correos atascados.',
+        hint: 'Divide el ancho de banda total entre usuarios. ¿Qué velocidad efectiva recibe cada empleado?',
+        question: '¿Cuál es el diagnóstico correcto del problema de red en NetFirst99?',
+        options: [
+          'El servidor DNS está caído y no resuelve dominios',
+          'Hay un cuello de botella: cada usuario solo recibe 2.8 kbps de una conexión diseñada para 1',
+          'Los cables de red están dañados por sobrecalentamiento',
+          'El sistema operativo de los computadores está desactualizado'
+        ],
+        correct: 1,
+        explanation: '56 kbps ÷ 20 usuarios = 2.8 kbps por persona. Esto es menos de lo mínimo para cargar texto. El hardware de conexión no fue dimensionado para la carga real. En redes empresariales, el dimensionamiento del ancho de banda es crítico: se calcula según usuarios concurrentes y tipo de tráfico.',
+        remember: '🧠 El sobre-suscripción de ancho de banda es uno de los problemas más comunes en redes. La solución no siempre es "comprar más Internet": a veces se necesita QoS (Calidad de Servicio) para priorizar tráfico crítico.'
+      },
+      {
+        title: 'Nivel 4 · Diagnóstico de Usuario: Impacto Social',
+        mission: 'MISIÓN: Analiza el impacto del hardware en el comportamiento',
+        situation: 'En 1999, los primeros foros de texto (como Bulletin Board Systems - BBS) eran el único "social media". Los usuarios escribían mensajes de texto sin imágenes porque subir una foto de 100KB tomaba varios minutos. Analiza cómo el hardware limitó la interacción social digital.',
+        hint: 'Piensa sistémicamente: ¿Qué pasa con la comunicación humana cuando el hardware impone restricciones físicas?',
+        question: '¿Cómo influyó directamente la limitación del hardware de red (56 kbps) en el comportamiento social de los usuarios de Internet en los años 90?',
+        options: [
+          'No tuvo impacto; la gente usaba igual que hoy todas las redes sociales',
+          'Forzó una comunicación basada en texto, creando una cultura de escritura y lectura profunda en foros',
+          'Los usuarios abandonaron Internet por ser demasiado lenta y volvieron a cartas físicas',
+          'Solo afectó a países en desarrollo; Europa tenía fibra óptica en 1995'
+        ],
+        correct: 1,
+        explanation: 'La restricción de 56 kbps creó involuntariamente una cultura de comunicación más reflexiva: los mensajes eran textuales, elaborados y cuidadosamente escritos (costaba tiempo y dinero estar conectado). El hardware determinó el tipo de contenido posible. Este es el principio sistémico fundamental: la infraestructura física moldea el comportamiento humano.',
+        remember: '🧠 La Ley de McLuhan: "El medio es el mensaje". El hardware de red no es neutral; su capacidad y limitaciones determinan qué tipo de información circula y cómo se comportan las personas en sociedad.'
+      },
+    ]
+  },
+  {
+    id: 1,
+    icon: '🖧',
+    name: 'La Explosión del Nodo',
+    era: 'Web 2.0 — 2004-2010',
+    color: '#8A2BE2',
+    intro: 'La llegada de la banda ancha (ADSL, Cable) transformó radicalmente Internet. Velocidades de 1-10 Mbps permitieron compartir fotos, videos y crear perfiles. Facebook nació en 2004. YouTube en 2005. Detrás, enormes granjas de servidores debían manejar millones de usuarios simultáneos.',
+    keyIdea: 'La Web 2.0 no fue posible sin una revolución paralela en el hardware de servidores: procesadores multi-núcleo, RAM en gigabytes, almacenamiento en RAID y conexiones de fibra óptica entre centros de datos.',
+    concepts: [
+      { icon: '🔀', title: 'ROUTER BANDA ANCHA', desc: 'Dispositivo que enruta paquetes entre redes. En la Web 2.0 llegaron routers domésticos ADSL/Cable con Wi-Fi integrado.' },
+      { icon: '💾', title: 'SERVIDORES RACK', desc: 'Computadores de alto rendimiento en formato 1U/2U para alojar en bastidores. Múltiples procesadores, RAID y ECC RAM.' },
+      { icon: '📸', title: 'CONTENIDO GENERADO', desc: 'El usuario pasó de consumidor a productor (UGC). Fotos, videos y texto dinámico requirieron nuevas arquitecturas.' },
+      { icon: '⚡', title: 'CDN (RED DE DISTRIBUCIÓN)', desc: 'Servidores distribuidos geográficamente que cachean contenido para reducir latencia. Fundamental para YouTube y Facebook.' },
+    ],
+    levels: [
+      {
+        title: 'Nivel 1 · Introducción a la Web 2.0',
+        mission: 'MISIÓN: Comprende el cambio de infraestructura',
+        situation: 'Es 2005. YouTube acaba de lanzarse. Un video de 5 minutos en resolución SD pesa aproximadamente 50 MB. En las primeras semanas, el sitio recibe 10,000 videos al día. El fundador debe decidir qué tipo de almacenamiento usar para los servidores.',
+        hint: 'Calcula: 10,000 videos × 50 MB = ? TB por día. ¿Qué tecnología de almacenamiento puede manejar esto con redundancia?',
+        question: '¿Qué tecnología de almacenamiento en servidor es más adecuada para YouTube en 2005 considerando volumen y redundancia?',
+        options: [
+          'Discos duros IDE individuales en cada servidor sin respaldo',
+          'Unidades de ZIP de 100 MB para cada video por separado',
+          'Arreglo RAID-5 con múltiples discos SCSI/SAS de alta velocidad',
+          'Almacenamiento en memorias USB distribuidas entre empleados'
+        ],
+        correct: 2,
+        explanation: 'RAID-5 (Redundant Array of Independent Disks) combina múltiples discos para lograr: velocidad de lectura aumentada, tolerancia a fallos (si un disco falla, los datos se reconstruyen desde los demás) y mayor capacidad. Los discos SCSI/SAS del servidor son más rápidos y confiables que los IDE domésticos. Sin RAID, un disco dañado significaría perder miles de videos.',
+        remember: '🧠 RAID no reemplaza los backups, pero es la primera capa de protección en servidores de producción. Hoy YouTube almacena más de 1 exabyte de video usando sistemas distribuidos como GFS (Google File System).'
+      },
+      {
+        title: 'Nivel 2 · Componentes de Servidor Web 2.0',
+        mission: 'MISIÓN: Configura el servidor correcto',
+        situation: 'Facebook en 2007 tiene 50 millones de usuarios activos. El servidor de bases de datos original (MySQL en una sola máquina con 2 GB RAM y 1 procesador) ya no puede manejar la carga. El equipo de ingeniería debe escalar la infraestructura.',
+        hint: '¿Qué parte del hardware es el cuello de botella cuando millones de consultas SQL llegan simultáneamente? Piensa en CPU, RAM y I/O de disco.',
+        question: '¿Qué mejora de hardware tendría el mayor impacto inmediato para escalar el servidor de bases de datos de Facebook?',
+        options: [
+          'Cambiar el monitor del servidor por uno de mayor resolución',
+          'Agregar más RAM (de 2 GB a 64 GB) para mantener la base de datos en memoria',
+          'Instalar una tarjeta de sonido de alta fidelidad en el servidor',
+          'Cambiar el sistema operativo a Windows XP'
+        ],
+        correct: 1,
+        explanation: 'Las bases de datos son extremadamente demandantes en RAM porque buscan mantener los datos más frecuentes en memoria (buffer pool) para evitar leer del disco (operación 100x más lenta). Pasar de 2 GB a 64 GB de ECC RAM permite que MySQL mantenga en caché los datos más consultados, reduciendo drásticamente los accesos a disco. Esta es la razón por la que los servidores de BD tienen decenas o cientos de GB de RAM.',
+        remember: '🧠 La jerarquía de memoria: Registro CPU (ps) → Cache L1/L2 (ns) → RAM (ns) → SSD (μs) → HDD (ms) → Red (ms-s). Cada nivel es 10-1000x más lento que el anterior. El hardware de memoria es la variable más crítica en servidores de bases de datos.'
+      },
+      {
+        title: 'Nivel 3 · Desafío: Arquitectura de Red Social',
+        mission: 'MISIÓN: Diseña la arquitectura de red',
+        situation: 'Eres el arquitecto de infraestructura de una nueva red social en 2008. El MVP tiene 1 servidor. En 3 meses tienes 5 millones de usuarios. El sitio cae cada vez que hay picos de tráfico (mañanas y tardes). Debes proponer la solución de hardware correcta.',
+        hint: 'Piensa en separación de responsabilidades: ¿Deben el servidor web, la base de datos y los archivos estar en la misma máquina?',
+        question: '¿Cuál es la arquitectura de hardware más adecuada para escalar la red social ante picos de tráfico?',
+        options: [
+          'Comprar un solo servidor más potente (Scale-Up) con el procesador más caro del mercado',
+          'Separar en capas: balanceador de carga + múltiples servidores web + servidor de BD dedicado + servidor de archivos',
+          'Reducir las funcionalidades del sitio para que el servidor actual aguante',
+          'Migrar todo a un servicio de hosting compartido más económico'
+        ],
+        correct: 1,
+        explanation: 'La arquitectura en capas (N-Tier) es el estándar para aplicaciones web escalables: 1) Balanceador de Carga (Load Balancer): distribuye peticiones entre múltiples servidores web. 2) Servidores Web (horizontales): se pueden agregar más según demanda. 3) Servidor de BD dedicado: hardware especializado con mucha RAM. 4) Storage/CDN para archivos estáticos. Esta arquitectura elimina el punto único de fallo y permite escalar cada capa independientemente.',
+        remember: '🧠 Scale-Up (vertical) tiene límites físicos: no puedes agregar más RAM o CPU infinitamente. Scale-Out (horizontal) es la filosofía de los gigantes de Internet: agregar más máquinas baratas es más eficiente que una supercomputadora.'
+      },
+      {
+        title: 'Nivel 4 · Impacto Social: La Explosión del UGC',
+        mission: 'MISIÓN: Analiza la transformación social',
+        situation: 'Con la llegada del ADSL (1-20 Mbps), los usuarios comenzaron a subir fotos en Flickr, videos en YouTube y actualizaciones en Facebook. El concepto de "usuario pasivo" murió. Surge el "prosumidor". Analiza cómo el cambio de hardware de red cambió la psicología del usuario.',
+        hint: 'Antes: Ver TV (1 emisor, millones de receptores). Después: YouTube (millones de emisores y receptores simultáneos). ¿Qué cambió en el hardware que hizo esto posible?',
+        question: '¿Cuál fue el factor de hardware de red que transformó al usuario de consumidor pasivo a "prosumidor" activo en la Web 2.0?',
+        options: [
+          'La mejora en la calidad de los teclados y ratones de los computadores domésticos',
+          'El aumento del ancho de banda de subida (upload): de 3-5 kbps a 1-5 Mbps con ADSL',
+          'La llegada de procesadores más rápidos que permitían escribir más palabras por minuto',
+          'El cambio de monitores CRT a LCD que era más cómodo para los ojos'
+        ],
+        correct: 1,
+        explanation: 'El Dial-up tenía velocidades de subida (upload) de 3-5 kbps: imposible subir un video. Con ADSL llegó el upload asimétrico de 1-5 Mbps, permitiendo por primera vez que usuarios comunes publicaran fotos y videos. Este cambio de hardware de red (del par de cobre optimizado para subida) fue el habilitador técnico de YouTube, Flickr y Facebook. La revolución social de UGC fue, en su raíz, una revolución de infraestructura.',
+        remember: '🧠 Asimetría en ADSL: La A = Asimétrico. La velocidad de bajada es mayor que la de subida porque se diseñó para consumidores, no productores. Cuando el hardware cambió para soportar más upload, cambió la naturaleza de Internet.'
+      },
+    ]
+  },
+  {
+    id: 2,
+    icon: '📱',
+    name: 'Arquitectura Móvil',
+    era: 'Era de la App — 2008-2016',
+    color: '#00FF88',
+    intro: 'El iPhone (2007) y Android (2008) inauguraron la era móvil. La miniaturización del hardware permitió integrar en un bolsillo: CPU ARM de bajo consumo, GPS, acelerómetro, giroscopio, cámara de alta resolución, módulo 3G/4G y Wi-Fi. Las redes celulares debieron transformarse para soportar miles de millones de dispositivos.',
+    keyIdea: 'La miniaturización de semiconductores (Ley de Moore) permitió meter en un smartphone los sensores que antes ocupaban laboratorios enteros. Pero el verdadero reto fue la red: las torres 4G LTE debieron rediseñarse para manejar tráfico masivo de datos.',
+    concepts: [
+      { icon: '⚙️', title: 'SoC (SYSTEM ON CHIP)', desc: 'CPU + GPU + modem + controladores integrados en un solo chip ARM. Permite miniaturización extrema con bajo consumo energético.' },
+      { icon: '📶', title: 'REDES 4G LTE', desc: 'Long Term Evolution. Hasta 100 Mbps de bajada. Basado en OFDMA y MIMO para máxima eficiencia espectral en redes celulares.' },
+      { icon: '📍', title: 'GPS & SENSORES', desc: 'El smartphone integra GPS, acelerómetro, giroscopio, magnetómetro y barómetro. Hardware que habilitó apps como Maps, Uber y Tinder.' },
+      { icon: '📷', title: 'CÁMARA DIGITAL CMOS', desc: 'Sensor CMOS con ISP (Image Signal Processor) dedicado. Instagram fue posible porque el hardware fotográfico bajó de precio extremamente.' },
+    ],
+    levels: [
+      {
+        title: 'Nivel 1 · Introducción al Hardware Móvil',
+        mission: 'MISIÓN: Identifica componentes del smartphone',
+        situation: 'Eres ingeniero de hardware en una startup que desarrolla una app de delivery en 2012. La app necesita: mostrar la ubicación en tiempo real del repartidor, permitir fotos del comprobante de entrega y funcionar en zonas con señal 3G débil. ¿Qué sensores del smartphone son imprescindibles?',
+        hint: 'Piensa en cada funcionalidad: ubicación → GPS; fotos → cámara; conectividad → modem celular. ¿Cuál es el más crítico para el tracking en tiempo real?',
+        question: '¿Qué componente de hardware del smartphone es el más crítico para el seguimiento en tiempo real del repartidor?',
+        options: [
+          'El altavoz de alta fidelidad del dispositivo',
+          'El receptor GPS integrado en el SoC para triangulación satelital',
+          'El conector de audio de 3.5mm para audífonos',
+          'La pantalla AMOLED de alta resolución'
+        ],
+        correct: 1,
+        explanation: 'El receptor GPS usa señales de satélites en órbita (constelación GPS, GLONASS, Galileo) para triangular la posición con precisión de 2-5 metros. Sin este hardware, no existirían Uber, Google Maps, apps de delivery, etc. Los SoC modernos (como Snapdragon) integran el módulo GPS junto al CPU, GPU y modem en un solo chip, reduciendo tamaño y consumo de energía.',
+        remember: '🧠 El GPS es un sistema de hardware pasivo: solo recibe señales satelitales, no transmite. Por eso no consume datos celulares, pero sí batería (el receptor GPS trabaja constantemente). Las apps de tracking optimizan cuándo activan el GPS para ahorrar energía.'
+      },
+      {
+        title: 'Nivel 2 · Redes Celulares y Capacidad',
+        mission: 'MISIÓN: Analiza la capacidad de red celular',
+        situation: 'Una torre de telefonía 3G en un estadio de fútbol colapsa durante un partido importante. 50,000 personas intentan simultáneamente subir videos y fotos a Instagram. La red se satura: velocidades de 2 kbps, mensajes que no se envían. El ingeniero de la operadora debe diagnosticar el problema.',
+        hint: 'En redes celulares, el espectro radioeléctrico es un recurso finito. Una torre 3G tiene capacidad limitada de "slots" de tiempo/frecuencia para usuarios simultáneos.',
+        question: '¿Cuál es la causa técnica del colapso de la red celular en el estadio?',
+        options: [
+          'El estadio tiene paredes de concreto que bloquean completamente la señal WiFi',
+          'Congestión de espectro: demasiados dispositivos compitiendo por los canales de frecuencia limitados de la torre 3G',
+          'Los teléfonos de los usuarios tienen batería baja y no pueden conectarse',
+          'Instagram tiene un error de software que impide subir en eventos masivos'
+        ],
+        correct: 1,
+        explanation: 'Las torres celulares tienen un número máximo de conexiones simultáneas determinado por el hardware de radio y el espectro asignado. Con 50,000 personas y quizás 3-4 torres cercanas, cada torre intenta servir ~12,500 usuarios. La tecnología 3G (WCDMA) asigna canales de 5 MHz con capacidad de ~384 kbps por usuario en condiciones ideales, pero con tantos usuarios compitiendo, el throughput por dispositivo cae a kbps. La solución en 4G/5G es usar más espectro (millimeter wave), MIMO y celdas más pequeñas (small cells).',
+        remember: '🧠 El espectro radioeléctrico es como una autopista: tiene carriles finitos. Más usuarios = más congestión. La solución no es solo "más velocidad" sino más carriles (más espectro) y mejor gestión del tráfico (OFDMA en 4G/5G).'
+      },
+      {
+        title: 'Nivel 3 · Desafío Wi-Fi vs Celular',
+        mission: 'MISIÓN: Selecciona la red correcta',
+        situation: 'Desarrollas una app de videollamadas médicas (telemedicina). El doctor necesita video HD estable, baja latencia y máxima confiabilidad. Los pacientes se conectan desde: casa con Wi-Fi 5GHz, consultas con 4G LTE y zonas rurales con 3G débil. Debes diseñar la lógica de red de la app.',
+        hint: 'Wi-Fi 5GHz: alta velocidad, corto alcance, no atraviesa paredes. 4G LTE: buena velocidad, cobertura amplia. 3G: baja velocidad, alta latencia.',
+        question: '¿Qué estrategia de red debe implementar la app de telemedicina para garantizar la mejor experiencia en cada escenario?',
+        options: [
+          'Usar siempre datos celulares sin importar si hay Wi-Fi, para mayor estabilidad',
+          'Detección automática de red: priorizar Wi-Fi, adaptar calidad de video según velocidad disponible (streaming adaptativo)',
+          'Solo funcionar cuando haya Wi-Fi de alta velocidad y rechazar conexiones 3G/4G',
+          'Usar Bluetooth para todas las videollamadas ya que es más estable que Wi-Fi'
+        ],
+        correct: 1,
+        explanation: 'El streaming adaptativo (ABR - Adaptive Bit Rate) es la solución: la app mide continuamente el ancho de banda disponible y ajusta la calidad del video automáticamente. Con Wi-Fi 5GHz: 1080p/30fps. Con 4G: 720p. Con 3G débil: 360p o solo audio. Esta es la misma tecnología que usa Netflix y YouTube. Adicionalmente, priorizar Wi-Fi sobre datos celulares reduce costos para el usuario y suele ofrecer mayor estabilidad.',
+        remember: '🧠 La detección de red (Network Sensing) es una habilidad fundamental en apps móviles modernas. APIs como NetworkInformation en JavaScript o ConnectivityManager en Android permiten al software adaptarse al hardware de red disponible.'
+      },
+      {
+        title: 'Nivel 4 · Impacto: La Economía de la App',
+        mission: 'MISIÓN: Analiza el impacto sistémico móvil',
+        situation: 'En 2012, Instagram fue comprado por Facebook por 1.000 millones de dólares. Tenía 13 empleados y 30 millones de usuarios. En 2009, Instagram habría sido imposible: no había smartphones con cámara de calidad, App Stores maduras ni redes 3G/4G masivas. Analiza qué hardware específico habilitó esta empresa.',
+        hint: 'Piensa en la cadena de hardware necesaria: desde el sensor CMOS en el teléfono hasta los servidores en la nube que almacenan las fotos.',
+        question: '¿Qué combinación de hardware fue el habilitador fundamental del modelo de negocio de Instagram?',
+        options: [
+          'Teclados físicos QWERTY en smartphones BlackBerry y redes 2G',
+          'Sensor CMOS de calidad + App Store (distribución) + 3G/4G (upload) + almacenamiento en nube',
+          'Pantallas de alta resolución únicamente, sin importar la conectividad',
+          'Baterías de larga duración que permitían usar el teléfono todo el día'
+        ],
+        correct: 1,
+        explanation: 'Instagram requirió un ecosistema de hardware completo: 1) Sensor CMOS de calidad suficiente en el iPhone 4 (5MP con BSI) para fotos usables. 2) Capacidad de upload 3G/4G (1+ Mbps de subida) para enviar fotos rápidamente. 3) App Store como canal de distribución (hardware + software de Apple). 4) Servidores en AWS (Amazon Web Services) para almacenamiento escalable. Ninguno de estos elementos por separado habría sido suficiente: el hardware formó un sistema.',
+        remember: '🧠 Pensamiento sistémico: una app no depende de un solo componente de hardware sino de toda una cadena (dispositivo → red → servidor). La debilidad de cualquier eslabón determina el límite de la experiencia.'
+      },
+    ]
+  },
+  {
+    id: 3,
+    icon: '☁️',
+    name: 'El Algoritmo y la Nube',
+    era: 'Big Data & Cloud — 2012-2020',
+    color: '#FFD700',
+    intro: 'Los Data Centers se convirtieron en la nueva infraestructura crítica del mundo. Millones de servidores, sistemas de refrigeración del tamaño de fábricas, redes de fibra de 100 Gbps y aceleradoras de IA (GPU/TPU). La nube eliminó la necesidad de hardware propio para empresas. Y los algoritmos comenzaron a decidir qué vemos.',
+    keyIdea: 'Un Data Center moderno consume tanta energía como una ciudad pequeña. El hardware de IA (GPUs NVIDIA) y los procesadores especializados (TPUs de Google) son el motor invisible que decide qué contenido ves en tu feed de redes sociales.',
+    concepts: [
+      { icon: '🏗️', title: 'DATA CENTER', desc: 'Instalación con miles de servidores en bastidores, sistemas UPS, generadores, refrigeración de precisión y conectividad de fibra redundante.' },
+      { icon: '🧠', title: 'GPU / TPU', desc: 'Unidades de procesamiento masivamente paralelas. Una GPU NVIDIA tiene 10,000+ núcleos CUDA para acelerar IA. Google diseñó el TPU específicamente para TensorFlow.' },
+      { icon: '📊', title: 'BIG DATA', desc: 'Las 5V: Volumen, Velocidad, Variedad, Veracidad, Valor. Requiere hardware de almacenamiento distribuido (HDFS) y procesamiento paralelo (Spark).' },
+      { icon: '🔄', title: 'VIRTUALIZACIÓN', desc: 'Tecnología (VMware, KVM, containers Docker) que permite ejecutar múltiples sistemas en un solo servidor físico, maximizando el uso del hardware.' },
+    ],
+    levels: [
+      {
+        title: 'Nivel 1 · Introducción al Data Center',
+        mission: 'MISIÓN: Comprende la infraestructura en la nube',
+        situation: 'Una empresa de streaming (similar a Netflix) necesita almacenar su catálogo: 5,000 películas × 50 GB promedio en HD = 250 TB solo para el catálogo base, sin contar múltiples calidades (4K, HD, SD) y copias de seguridad. El CTO debe decidir: ¿hardware propio o nube?',
+        hint: 'Considera: costo de hardware propio, escalabilidad ante demanda variable, mantenimiento, y el fenómeno de picos de consumo (todos ven TV el viernes noche).',
+        question: '¿Cuál es la ventaja principal del almacenamiento en la nube (Cloud) sobre el hardware de almacenamiento propio para este servicio de streaming?',
+        options: [
+          'La nube es completamente gratuita y no tiene costos operativos',
+          'La elasticidad: escalar el almacenamiento y cómputo automáticamente según demanda sin comprar hardware por adelantado',
+          'Los datos en la nube son 100% más seguros que en servidores propios',
+          'La nube no requiere conexión a Internet para funcionar'
+        ],
+        correct: 1,
+        explanation: 'La elasticidad es la mayor ventaja del cloud computing: puedes escalar de 10 servidores a 1,000 en minutos para un pico de demanda (estreno de serie) y volver a escalar hacia abajo después, pagando solo por lo usado. Con hardware propio, deberías comprar para el pico máximo (gasto enorme subutilizado el 95% del tiempo). Servicios como AWS S3, Azure Blob Storage y Google Cloud Storage ofrecen almacenamiento prácticamente infinito sobre hardware de Data Center industrial.',
+        remember: '🧠 CapEx vs OpEx: Hardware propio = gasto de capital (CapEx) grande por adelantado. Cloud = gasto operativo (OpEx) proporcional al uso. Esta diferencia financiera es por qué el 94% de las empresas usan algún servicio cloud.'
+      },
+      {
+        title: 'Nivel 2 · GPU y la IA en Redes Sociales',
+        mission: 'MISIÓN: Identifica el hardware de IA',
+        situation: 'El algoritmo de TikTok determina qué videos ves. Cada vez que abres la app, el sistema analiza: tu historial (miles de videos), videos similares de otros usuarios, tendencias en tiempo real y predicciones de engagement. Este análisis ocurre en milisegundos para cada uno de sus 1,000 millones de usuarios. ¿Qué hardware lo hace posible?',
+        hint: 'Una CPU tiene 8-16 núcleos de alto rendimiento. Una GPU tiene 10,000+ núcleos más simples pero paralelos. Los algoritmos de ML son operaciones matriciales masivas. ¿Cuál encaja mejor?',
+        question: '¿Por qué las GPUs son más adecuadas que las CPUs para ejecutar los algoritmos de recomendación de TikTok?',
+        options: [
+          'Las GPUs tienen mayor frecuencia de reloj (GHz) que las CPUs modernas',
+          'Las GPUs procesan miles de operaciones matriciales en paralelo, ideal para el álgebra lineal de las redes neuronales',
+          'Las GPUs consumen menos energía eléctrica en los Data Centers',
+          'Las GPUs tienen más memoria RAM que los servidores de CPU convencionales'
+        ],
+        correct: 1,
+        explanation: 'Los algoritmos de Machine Learning (incluyendo redes neuronales) son fundamentalmente operaciones de álgebra lineal: multiplicación de matrices enormes. Una CPU procesa instrucciones secuencialmente (excelente para tareas complejas y variadas). Una GPU ejecuta miles de multiplicaciones simples simultáneamente (SIMD - Single Instruction Multiple Data). El algoritmo de recomendación de TikTok usa modelos de IA con billones de parámetros; solo las GPUs/TPUs pueden inferir en tiempo real a esa escala.',
+        remember: '🧠 NVIDIA se convirtió en una de las empresas más valiosas del mundo precisamente porque sus GPUs son el hardware más demandado para IA.'
+      },
+      {
+        title: 'Nivel 3 · Desafío: Falla de Data Center',
+        mission: 'MISIÓN: Diagnostica la falla de infraestructura',
+        situation: 'Facebook sufrió una caída global de 6 horas en octubre 2021. No fue un hackeo. No fue un error de código. Fue una falla en la configuración del protocolo BGP (Border Gateway Protocol) que hizo que los routers de Facebook dejaran de anunciar sus rutas en Internet. Los 3.5 mil millones de usuarios no podían acceder.',
+        hint: 'BGP es el protocolo que los routers usan para anunciar qué redes IP son accesibles desde dónde. Si Facebook retira sus anuncios BGP, Internet deja de "saber" cómo llegar a sus servidores.',
+        question: '¿Qué capa del modelo OSI fue el origen de la caída global de Facebook en 2021?',
+        options: [
+          'Capa 7 (Aplicación): un error en el código de React de la interfaz web',
+          'Capa 3 (Red): falla en el protocolo de enrutamiento BGP que eliminó las rutas de Facebook de Internet',
+          'Capa 1 (Física): un cable de fibra óptica fue cortado accidentalmente',
+          'Capa 6 (Presentación): un error en el cifrado SSL de los certificados'
+        ],
+        correct: 1,
+        explanation: 'La falla de Facebook 2021 ocurrió en la Capa 3 (Red) del modelo OSI. Durante mantenimiento de rutina, un comando equivocado en los routers de backbone eliminó los anuncios BGP de Facebook. BGP (Border Gateway Protocol) es el "GPS de Internet". Sin anuncios BGP, los routers mundiales no sabían cómo llegar a los IPs de Facebook.',
+        remember: '🧠 El modelo OSI (7 capas) es el marco para diagnosticar problemas de red: Física → Enlace → Red → Transporte → Sesión → Presentación → Aplicación.'
+      },
+      {
+        title: 'Nivel 4 · Big Data e Impacto en el Usuario',
+        mission: 'MISIÓN: Analiza el poder del Big Data',
+        situation: 'Cambridge Analytica recopiló datos de 87 millones de usuarios de Facebook sin consentimiento explícito. Usaron perfiles psicológicos (modelo OCEAN) y los correlacionaron con datos de comportamiento digital: qué páginas les gustaban, a qué horas publicaban, qué emociones expresaban. Con IA en hardware de Data Center, crearon micro-targets para campañas políticas.',
+        hint: 'Piensa en el hardware necesario: almacenamiento de 87 millones de perfiles, procesamiento de correlaciones estadísticas y el valor de los "datos de comportamiento".',
+        question: '¿Qué tipo de datos son más valiosos para el análisis psicográfico y por qué el hardware de Big Data los hace procesables?',
+        options: [
+          'Datos demográficos básicos (nombre, edad, país) almacenados en una hoja de Excel',
+          'Datos de comportamiento (qué contenido consumes, cuándo, por cuánto tiempo) procesados por clusters de servidores con IA',
+          'Fotos de perfil analizadas por software de reconocimiento facial básico',
+          'La información del formulario de registro (email y contraseña) de cada usuario'
+        ],
+        correct: 1,
+        explanation: 'Los datos de comportamiento revelan patrones psicológicos que los propios usuarios no conocen sobre sí mismos. Procesar estos datos de 87 millones de personas requiere: almacenamiento distribuido (Petabytes en HDFS/S3), cómputo paralelo (clusters Hadoop/Spark con cientos de nodos), y algoritmos de ML ejecutándose en GPUs. Sin este hardware de Big Data, los datos serían inmanejables.',
+        remember: '🧠 "Si el producto es gratis, el producto eres tú." Cada interacción en redes sociales genera datos de comportamiento que el hardware de Big Data convierte en modelos psicológicos.'
+      },
+    ]
+  },
+  {
+    id: 4,
+    icon: '🔮',
+    name: 'Hiper-Conectividad',
+    era: '5G & IoT — 2020-Presente',
+    color: '#FF6B6B',
+    intro: 'El 5G no es simplemente "4G más rápido". Es una revolución arquitectónica: latencia de 1 ms (vs 50ms en 4G), conexión de hasta 1 millón de dispositivos por km², y velocidades de 10 Gbps. El Internet de las Cosas (IoT) conecta desde sensores industriales hasta marcapasos cardíacos. Y surge una pregunta crítica: ¿cuál es el costo humano de esta hiper-conectividad?',
+    keyIdea: 'El 5G usa ondas milimétricas (mmWave) que ofrecen velocidades extremas pero corto alcance. Cada ciudad necesitará miles de antenas small cell en postes y edificios.',
+    concepts: [
+      { icon: '📡', title: 'REDES 5G NR', desc: '5G New Radio: usa mmWave (24-100 GHz) para velocidades extremas y Sub-6GHz para cobertura. Arquitectura de red virtualizad (vRAN) y edge computing.' },
+      { icon: '🌐', title: 'IoT (INTERNET OF THINGS)', desc: 'Miles de millones de dispositivos conectados: sensores, actuadores, wearables, vehículos autónomos. Cada uno genera datos y requiere conectividad de baja latencia.' },
+      { icon: '🛡️', title: 'CIBERSEGURIDAD EN HARDWARE', desc: 'Con más dispositivos conectados, la superficie de ataque crece. Hardware TPM (Trusted Platform Module) y secure enclaves protegen datos en dispositivos IoT.' },
+      { icon: '🧠', title: 'EDGE COMPUTING', desc: 'Procesamiento en la periferia de la red (cerca del dispositivo) en lugar de en la nube central. Reduce latencia a milisegundos para aplicaciones críticas como vehículos autónomos.' },
+    ],
+    levels: [
+      {
+        title: 'Nivel 1 · Introducción al 5G',
+        mission: 'MISIÓN: Comprende la arquitectura 5G',
+        situation: 'Una ciudad inteligente (Smart City) en 2024 planea implementar 5G para conectar: 500 semáforos inteligentes, 2,000 cámaras de vigilancia con IA, 50,000 medidores de agua/luz inteligentes y 1,000 vehículos autónomos. La latencia máxima aceptable para el control de semáforos es 10 ms. ¿Qué característica del 5G es crítica?',
+        hint: 'La latencia (tiempo de respuesta) es diferente al ancho de banda (velocidad). Para control en tiempo real, la latencia importa más que los Gbps de velocidad.',
+        question: '¿Qué característica del 5G es fundamental para el control en tiempo real de la infraestructura de la Smart City?',
+        options: [
+          'La velocidad de descarga de 10 Gbps para que los semáforos vean videos en 8K',
+          'La latencia ultra-baja de 1-10 ms que permite control en tiempo real con respuesta casi instantánea',
+          'El mayor tamaño físico de las antenas 5G comparado con las de 4G',
+          'La capacidad de transmitir señales de radio FM junto con datos de Internet'
+        ],
+        correct: 1,
+        explanation: 'Para sistemas de control en tiempo real (semáforos, vehículos autónomos, cirugía remota), la latencia es el parámetro crítico. Con 4G: ~50ms de latencia. Con 5G: ~1ms. Diferencia de 50x. Esta reducción de latencia requirió rediseñar la arquitectura de red: Edge Computing (servidores en la periferia).',
+        remember: '🧠 Latencia vs Ancho de banda: El ancho de banda es cuánta información cabe en el "tubo". La latencia es cuánto tarda algo en llegar del punto A al B.'
+      },
+      {
+        title: 'Nivel 2 · Seguridad en Hardware IoT',
+        mission: 'MISIÓN: Identifica la vulnerabilidad de seguridad',
+        situation: 'Un hospital implementa monitores cardíacos IoT conectados a la red Wi-Fi para pacientes de UCI. Los dispositivos tienen 10 años de antigüedad, no tienen actualizaciones de firmware y usan contraseñas por defecto (admin/admin). Un ransomware compromete 3 dispositivos, enviando lecturas falsas de ECG.',
+        hint: 'El hardware IoT antiguo tiene un problema fundamental: fue diseñado para conectar, no para proteger. ¿Qué capas de seguridad faltan en el hardware?',
+        question: '¿Cuál es la vulnerabilidad de hardware y seguridad más crítica en este escenario IoT hospitalario?',
+        options: [
+          'Los monitores cardíacos son demasiado pequeños físicamente para instalarles antivirus',
+          'Dispositivos sin actualizaciones de firmware, credenciales por defecto y sin segmentación de red: superficie de ataque crítica',
+          'El hospital debería usar Bluetooth en lugar de Wi-Fi para los monitores',
+          'La vulnerabilidad es que los pacientes pueden ver la pantalla del monitor'
+        ],
+        correct: 1,
+        explanation: 'La seguridad del hardware IoT falla en múltiples capas: 1) Firmware sin parchear. 2) Credenciales por defecto. 3) Sin segmentación de red. 4) Sin TPM (Trusted Platform Module): hardware de seguridad que verifica la integridad del boot.',
+        remember: '🧠 El hardware inseguro conectado a Internet no es solo un riesgo para su propietario: puede convertirse en arma para atacar a otros. La seguridad IoT es una responsabilidad colectiva.'
+      },
+      {
+        title: 'Nivel 3 · Desafío: Huella Digital y Privacidad',
+        mission: 'MISIÓN: Analiza el rastro de datos',
+        situation: 'En 24 horas típicas, tu smartphone registra: 2,000+ consultas DNS, 150+ conexiones a servidores de publicidad, tu ubicación GPS cada 60 segundos (1,440 puntos), lecturas de acelerómetro a 100 Hz (8.6 millones de muestras), y 300+ paquetes de "heartbeat" de apps. Todo esto se almacena en servidores de terceros.',
+        hint: 'Piensa en qué puede inferirse de: 1,440 puntos GPS (con qué frecuencia) + acelerómetro (velocidad, actividad física) + horarios de actividad de apps.',
+        question: '¿Qué información sensible puede inferirse únicamente del rastro de hardware (GPS + acelerómetro) de un smartphone en 24 horas?',
+        options: [
+          'Solo la marca y modelo del teléfono del usuario',
+          'Domicilio, trabajo, hábitos de sueño, actividad física, lugares frecuentados, rutinas y posiblemente creencias políticas/religiosas',
+          'Únicamente la temperatura ambiente del lugar donde está el teléfono',
+          'Solo si el usuario tiene el modo avión activado o no'
+        ],
+        correct: 1,
+        explanation: 'Del GPS: 1,440 puntos diarios revelan domicilio, trabajo, lugares visitados. Del acelerómetro: patrones de movimiento revelan si caminas, corres, vas en metro/auto, y cuánto duermes. Esta información correlacionada crea perfiles extremadamente profundos.',
+        remember: '🧠 Anatomía de la huella digital: cada sensor del smartphone es una fuente de datos. La privacidad no es solo sobre qué publicas; es sobre lo que tu hardware registra sin que lo decidas conscientemente.'
+      },
+      {
+        title: 'Nivel 4 · Impacto Final: Salud Mental y Redes',
+        mission: 'MISIÓN: Síntesis sistémica del impacto humano',
+        situation: 'Estudio de Frances Haugen (ex-ingeniera de Facebook, 2021): Los algoritmos de Instagram, optimizados en hardware de IA para maximizar el "engagement" (tiempo de pantalla), seleccionan contenido que genera respuestas emocionales fuertes. El hardware está optimizado para mantener al usuario conectado, no para su bienestar.',
+        hint: 'El "engagement" en el algoritmo se mide en métricas de hardware: requests por segundo, tiempo de sesión. El bienestar humano no es una variable en la función de optimización del hardware de IA.',
+        question: '¿Qué cambio en el hardware/software del algoritmo podría mitigar el impacto negativo en la salud mental sin eliminar las redes sociales?',
+        options: [
+          'Prohibir completamente el uso de GPUs en Data Centers de redes sociales',
+          'Rediseñar la función objetivo del algoritmo: optimizar métricas de bienestar (calidad de interacciones) además de engagement, con límites de tiempo configurable',
+          'Volver a redes 2G para que la lentitud reduzca el tiempo de uso espontáneamente',
+          'Reemplazar los servidores de IA con servidores sin inteligencia artificial'
+        ],
+        correct: 1,
+        explanation: 'La solución no es eliminar la IA, sino rediseñar qué optimiza el hardware de IA. Actualmente: maximizar tiempo de pantalla = maximizar revenue. Alternativa: incluir métricas de bienestar en la función de pérdida del modelo de ML. Esto requiere: nuevos sensores de bienestar y cambios en la arquitectura del algoritmo.',
+        remember: '🧠 Los ingenieros de sistemas son responsables de las consecuencias de lo que construyen. La arquitectura de hardware y software de las redes sociales no es neutral: codifica valores.'
+      },
+    ]
+  }
+];
+
+/* ════════════════════════════════════════════════════
+   ESTADO Y USUARIOS
+════════════════════════════════════════════════════ */
+let state = {
+  score: 0,
+  lives: 3,
+  currentWorld: 0,
+  currentLevel: 0,
+  answered: false,
+  timerInterval: null,
+  timeLeft: 90,
+  soundOn: true,
+};
+
+let currentUser = { name: '', avatar: '👨‍🚀', grade: 'Secundaria' };
+let selectedAvatarTemp = '👨‍🚀';
+
+/* ════════════════════════════════════════════════════
+   SISTEMA DE SONIDO (ORIGINAL)
+════════════════════════════════════════════════════ */
+let audioCtx = null;
+function getAudioCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+function playTone(freq, duration, type = 'sine', gain = 0.3) {
+  if (!state.soundOn) return;
+  try {
+    const ctx = getAudioCtx(); const osc = ctx.createOscillator(); const gainNode = ctx.createGain();
+    osc.connect(gainNode); gainNode.connect(ctx.destination); osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime); gainNode.gain.setValueAtTime(gain, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + duration);
+  } catch(e) {}
+}
+function playStartSound() { if (!state.soundOn) return; [440, 550, 660, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'sine', 0.25), i * 120)); }
+function playSelectSound() { playTone(600, 0.08, 'square', 0.1); }
+function playCorrectSound() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.25, 'sine', 0.3), i * 80)); }
+function playErrorSound() { [300, 200, 150].forEach((f, i) => setTimeout(() => playTone(f, 0.2, 'sawtooth', 0.2), i * 80)); }
+function playWarningSound() { playTone(880, 0.1, 'square', 0.15); }
+function playTimeupSound() { [440, 330, 220, 110].forEach((f, i) => setTimeout(() => playTone(f, 0.2, 'sawtooth', 0.25), i * 80)); }
+
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  document.querySelectorAll('.btn-sound').forEach(b => {
+    b.textContent = state.soundOn ? '🔊' : '🔇';
+    b.classList.toggle('muted', !state.soundOn);
+  });
+  if (state.soundOn) playSelectSound();
+}
+
+/* ════════════════════════════════════════════════════
+   FONDOS Y ANIMACIONES (ORIGINAL)
+════════════════════════════════════════════════════ */
+(function setupBackground() {
+  const canvas = document.getElementById('bgCanvas'); const ctx = canvas.getContext('2d');
+  let nodes = []; let W, H;
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  function createNodes(n) { nodes = []; for (let i = 0; i < n; i++) { nodes.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2 + 1, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, color: Math.random() > 0.5 ? '#00F2FF' : '#8A2BE2', opacity: Math.random() * 0.5 + 0.1 }); } }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x; const dy = nodes[i].y - nodes[j].y; const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 130) { ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.strokeStyle = `rgba(0,242,255,${(1 - dist / 130) * 0.15})`; ctx.lineWidth = 0.5; ctx.stroke(); }
+      }
+    }
+    nodes.forEach(n => {
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fillStyle = n.color; ctx.globalAlpha = n.opacity; ctx.fill(); ctx.globalAlpha = 1;
+      n.x += n.vx; n.y += n.vy; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H) n.vy *= -1;
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); createNodes(80); draw(); window.addEventListener('resize', () => { resize(); createNodes(80); });
+})();
+
+let confettiParticles = []; const confettiCanvas = document.getElementById('confettiCanvas'); const confettiCtx = confettiCanvas.getContext('2d'); let confettiAnimating = false;
+function launchConfetti() {
+  confettiCanvas.width = window.innerWidth; confettiCanvas.height = window.innerHeight; confettiCanvas.classList.add('active'); confettiParticles = [];
+  for (let i = 0; i < 120; i++) { confettiParticles.push({ x: Math.random() * confettiCanvas.width, y: -10, r: Math.random() * 6 + 3, color: ['#00F2FF', '#8A2BE2', '#00FF88', '#FFD700', '#FF6B6B'][Math.floor(Math.random() * 5)], vx: (Math.random() - 0.5) * 4, vy: Math.random() * 3 + 2, angle: Math.random() * 360, spin: (Math.random() - 0.5) * 8 }); }
+  confettiAnimating = true; animateConfetti(); setTimeout(() => { confettiCanvas.classList.remove('active'); confettiAnimating = false; }, 2500);
+}
+function animateConfetti() {
+  if (!confettiAnimating) return;
+  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  confettiParticles.forEach(p => {
+    confettiCtx.save(); confettiCtx.translate(p.x, p.y); confettiCtx.rotate(p.angle * Math.PI / 180); confettiCtx.fillStyle = p.color; confettiCtx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 2); confettiCtx.restore();
+    p.x += p.vx; p.y += p.vy; p.angle += p.spin; p.vy += 0.05;
+  });
+  requestAnimationFrame(animateConfetti);
+}
+
+/* ════════════════════════════════════════════════════
+   CONTROL DE PANTALLAS Y ROLES (INTEGRACIÓN)
+════════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  playSelectSound();
+}
+
+function selectAvatar(el, emoji) {
+  document.querySelectorAll('.avatar-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  selectedAvatarTemp = emoji;
+  playSelectSound();
+}
+
+function registerStudent() {
+  const name = document.getElementById('studentName').value.trim();
+  const grade = document.getElementById('studentGrade').value;
+  if (!name) return alert("Agente, identifíquese (Ingrese un nombre).");
+  
+  currentUser = { name: name, avatar: selectedAvatarTemp, grade: grade };
+  
+  // Update Navbar UI
+  document.getElementById('navAvatar').textContent = currentUser.avatar;
+  document.getElementById('navName').textContent = currentUser.name;
+  document.getElementById('navGrade').textContent = currentUser.grade;
+  
+  // Reiniciar estado
+  state.score = 0;
+  state.lives = 3;
+  
+  renderHome();
+  showScreen('homeScreen');
+  playStartSound();
+}
+
+function loginTeacher() {
+  const pass = document.getElementById('teacherPass').value;
+  if (pass === 'admin123') {
+    document.getElementById('teacherPass').value = '';
+    loadTeacherDashboard();
+    showScreen('teacherDashboardScreen');
+    playStartSound();
+  } else {
+    playErrorSound();
+    alert("Código de comandante incorrecto.");
+  }
+}
+
+function logout() {
+  clearTimer();
+  currentUser = { name: '', avatar: '👨‍🚀', grade: 'Secundaria' };
+  document.getElementById('studentName').value = '';
+  showScreen('roleScreen');
+}
+
+/* ════════════════════════════════════════════════════
+   DASHBOARD PROFESOR LOGIC
+════════════════════════════════════════════════════ */
+function saveGrade() {
+  if (!currentUser.name) return; // Si no hay usuario, no guarda
+  const grades = JSON.parse(localStorage.getItem('compuBotGrades') || '[]');
+  grades.push({
+    avatar: currentUser.avatar,
+    name: currentUser.name,
+    grade: currentUser.grade,
+    score: state.score,
+    date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString()
+  });
+  localStorage.setItem('compuBotGrades', JSON.stringify(grades));
+}
+
+function loadTeacherDashboard() {
+  const grades = JSON.parse(localStorage.getItem('compuBotGrades') || '[]');
+  const tbody = document.getElementById('gradesBody');
+  tbody.innerHTML = '';
+  if (grades.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--gray);">No hay misiones registradas aún</td></tr>';
+    return;
+  }
+  grades.forEach(g => {
+    tbody.innerHTML += `<tr>
+      <td style="font-size:24px; text-align:center;">${g.avatar}</td>
+      <td style="font-weight:bold; color:var(--white);">${g.name}</td>
+      <td style="color:var(--cyan);">${g.grade}</td>
+      <td style="color:var(--gold); font-family:var(--font-mono); font-weight:bold;">${g.score} pts</td>
+      <td style="color:var(--gray); font-size:12px;">${g.date}</td>
+    </tr>`;
+  });
+}
+
+function clearGrades() {
+  if (confirm("¿Estás seguro de borrar todo el historial de misiones?")) {
+    localStorage.removeItem('compuBotGrades');
+    loadTeacherDashboard();
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   LÓGICA DEL JUEGO Y ADAPTABILIDAD
+════════════════════════════════════════════════════ */
+function renderHome() {
+  const grid = document.getElementById('worldsGrid');
+  grid.innerHTML = WORLDS.map((w, i) => `
+    <div class="world-card" style="--world-color:${w.color}" onclick="openWorld(${i})">
+      <span class="world-icon">${w.icon}</span>
+      <div class="world-num">MUNDO ${i + 1}</div>
+      <div class="world-name">${w.name}</div>
+      <div class="world-era">${w.era}</div>
+      <div class="world-levels-badge">${w.levels.length} NIVELES</div>
+    </div>
+  `).join('');
+}
+
+function openWorld(wIdx) {
+  state.currentWorld = wIdx;
+  state.currentLevel = 0;
+  const world = WORLDS[wIdx];
+
+  document.getElementById('lessonIcon').textContent = world.icon;
+  document.getElementById('lessonNum').textContent = `MUNDO ${wIdx + 1}`;
+  document.getElementById('lessonNum').style.color = world.color;
+  document.getElementById('lessonName').textContent = world.name;
+  document.getElementById('lessonSub').textContent = world.era;
+
+  const body = document.getElementById('lessonBody');
+  body.innerHTML = `
+    <div class="lesson-intro">${world.intro}</div>
+    <div class="key-idea">
+      <div class="key-idea-label">⚡ IDEA CLAVE</div>
+      <p>${world.keyIdea}</p>
+    </div>
+    <p class="section-label" style="margin-bottom:16px;">CONCEPTOS FUNDAMENTALES</p>
+    <div class="concepts-grid">
+      ${world.concepts.map(c => `
+        <div class="concept-card">
+          <div class="concept-icon">${c.icon}</div>
+          <div class="concept-title">${c.title}</div>
+          <div class="concept-desc">${c.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="neon-line"></div>
+    <button class="btn-start-world" style="--world-color2:${world.color}" onclick="startWorld()">
+      ▶ COMENZAR MUNDO ${wIdx + 1}
+    </button>
+    <br><br>
+  `;
+
+  showScreen('lessonScreen');
+}
+
+function startWorld() {
+  state.currentLevel = 0;
+  renderLevel();
+  showScreen('gameScreen');
+}
+
+function renderLevel() {
+  const world = WORLDS[state.currentWorld];
+  const level = world.levels[state.currentLevel];
+  state.answered = false;
+
+  // Lógica Adaptativa según el Grado
+  let baseTime = 90;
+  let showHint = true;
+  let optionToSkip = -1;
+
+  if (currentUser.grade === 'Primaria') {
+    baseTime = 120; // Más tiempo
+    // Ocultar la primera opción incorrecta que encontremos
+    for(let i = 0; i < level.options.length; i++) {
+      if(i !== level.correct) { optionToSkip = i; break; }
+    }
+  } else if (currentUser.grade === 'Bachillerato') {
+    baseTime = 60; // Menos tiempo
+    showHint = false; // Sin pistas
+  }
+
+  // HUD UI
+  document.getElementById('gameWorldBadge').textContent = `${world.icon} MUNDO ${state.currentWorld + 1}`;
+  document.getElementById('gameLevelTitle').textContent = level.title;
+  document.getElementById('scoreDisplay').textContent = state.score;
+  document.getElementById('livesDisplay').textContent = state.lives;
+
+  // Progress UI
+  const totalInWorld = world.levels.length;
+  const pct = (state.currentLevel / totalInWorld) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${state.currentLevel} / ${totalInWorld}`;
+
+  // Level Body
+  const letters = ['A', 'B', 'C', 'D'];
+  const hintHtml = showHint ? `
+    <div class="level-hint">
+      <span class="hint-icon">💡</span>
+      <span>${level.hint}</span>
+    </div>
+  ` : '';
+
+  const optionsHtml = level.options.map((opt, i) => {
+    if (i === optionToSkip) return ''; // Saltamos esta opción en Primaria
+    return `
+      <button class="option-btn" data-letter="${letters[i]}" onclick="selectAnswer(${i})" id="opt${i}">
+        ${opt}
+      </button>
+    `;
+  }).join('');
+
+  document.getElementById('gameBody').innerHTML = `
+    <div class="level-fragment">
+      <div class="level-mission">${level.mission}</div>
+      <div class="level-situation">${level.situation}</div>
+      ${hintHtml}
+    </div>
+    <div class="level-question">${level.question}</div>
+    <div class="options-grid" id="optionsGrid">
+      ${optionsHtml}
+    </div>
+  `;
+
+  startTimer(baseTime);
+}
+
+/* ════════════════════════════════════════════════════
+   TIMER (ADAPTATIVO)
+════════════════════════════════════════════════════ */
+function startTimer(seconds) {
+  clearTimer();
+  state.timeLeft = seconds;
+  const maxTime = seconds; // Guardamos para calcular el %
+  
+  updateTimerUI(maxTime);
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    updateTimerUI(maxTime);
+    if (state.timeLeft === 20) playWarningSound();
+    if (state.timeLeft <= 10) playWarningSound();
+    if (state.timeLeft <= 0) {
+      clearTimer();
+      playTimeupSound();
+      handleTimeout();
+    }
+  }, 1000);
+}
+
+function updateTimerUI(maxTime) {
+  const pct = (state.timeLeft / maxTime) * 100;
+  const bar = document.getElementById('timerBar');
+  const val = document.getElementById('timerVal');
+  if (!bar || !val) return;
+  bar.style.width = pct + '%';
+  val.textContent = state.timeLeft + 's';
+  bar.className = 'timer-bar-fill';
+  if (state.timeLeft <= 20) bar.classList.add('warning');
+  if (state.timeLeft <= 10) { bar.classList.remove('warning'); bar.classList.add('danger'); }
+  val.style.color = state.timeLeft <= 10 ? 'var(--red)' : state.timeLeft <= 20 ? 'var(--gold)' : 'var(--cyan)';
+}
+
+function clearTimer() {
+  if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+}
+
+function handleTimeout() {
+  if (state.answered) return;
+  state.answered = true;
+  state.lives--;
+  document.getElementById('livesDisplay').textContent = Math.max(0, state.lives);
+
+  const world = WORLDS[state.currentWorld];
+  const level = world.levels[state.currentLevel];
+
+  const correctBtn = document.getElementById(`opt${level.correct}`);
+  if (correctBtn) correctBtn.classList.add('correct');
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+
+  showFeedback(false, level, true);
+}
+
+/* ════════════════════════════════════════════════════
+   LÓGICA DE RESPUESTAS
+════════════════════════════════════════════════════ */
+function selectAnswer(idx) {
+  if (state.answered) return;
+  state.answered = true;
+  clearTimer();
+  playSelectSound();
+
+  const world = WORLDS[state.currentWorld];
+  const level = world.levels[state.currentLevel];
+  const isCorrect = idx === level.correct;
+
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  const clickedBtn = document.getElementById(`opt${idx}`);
+  const correctBtn = document.getElementById(`opt${level.correct}`);
+
+  if (isCorrect) {
+    clickedBtn.classList.add('correct');
+    state.score += 100 + Math.floor(state.timeLeft * 2);
+    document.getElementById('scoreDisplay').textContent = state.score;
+    playCorrectSound();
+    launchConfetti();
+  } else {
+    clickedBtn.classList.add('incorrect');
+    if(correctBtn) correctBtn.classList.add('correct');
+    state.lives--;
+    document.getElementById('livesDisplay').textContent = Math.max(0, state.lives);
+    playErrorSound();
+  }
+
+  showFeedback(isCorrect, level, false);
+}
+
+function showFeedback(correct, level, timeout) {
+  const modal = document.getElementById('feedbackModal');
+  const card = document.getElementById('feedbackCard');
+
+  document.getElementById('fbEmoji').textContent = timeout ? '⏰' : correct ? '✅' : '❌';
+  document.getElementById('fbStatus').textContent = timeout ? '¡TIEMPO AGOTADO!' : correct ? '¡CORRECTO!' : 'INCORRECTO';
+  document.getElementById('fbStatus').style.color = correct && !timeout ? 'var(--green)' : timeout ? 'var(--gold)' : 'var(--red)';
+  card.style.setProperty('--fb-color', correct && !timeout ? 'var(--green)' : timeout ? 'var(--gold)' : 'var(--red)');
+
+  document.getElementById('fbExplanation').innerHTML = `<strong>📖 Explicación:</strong><br><br>${level.explanation}`;
+  document.getElementById('fbRemember').textContent = level.remember;
+
+  const btn = document.getElementById('fbBtn');
+  const world = WORLDS[state.currentWorld];
+  const isLast = state.currentLevel >= world.levels.length - 1;
+  const isLastWorld = state.currentWorld >= WORLDS.length - 1;
+
+  if (state.lives <= 0) {
+    btn.textContent = '💀 VER RESULTADOS';
+    btn.onclick = () => { hideFeedback(); showEndScreen(false); };
+  } else if (isLast && isLastWorld) {
+    btn.textContent = '🏆 VER RESULTADOS';
+    btn.onclick = () => { hideFeedback(); showEndScreen(true); };
+  } else if (isLast) {
+    btn.textContent = '🌍 SIGUIENTE MUNDO →';
+    btn.onclick = () => { hideFeedback(); nextWorld(); };
+  } else {
+    btn.textContent = '➡ SIGUIENTE NIVEL';
+    btn.onclick = nextLevel;
+  }
+
+  modal.classList.add('show');
+}
+
+function hideFeedback() { document.getElementById('feedbackModal').classList.remove('show'); }
+
+function nextLevel() {
+  hideFeedback();
+  if (state.lives <= 0) { showEndScreen(false); return; }
+  state.currentLevel++;
+  renderLevel();
+}
+
+function nextWorld() {
+  if (state.currentWorld < WORLDS.length - 1) {
+    state.currentWorld++;
+    openWorld(state.currentWorld);
+  } else {
+    showEndScreen(true);
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   END SCREEN
+════════════════════════════════════════════════════ */
+function showEndScreen(won) {
+  clearTimer();
+  saveGrade(); // ¡AQUÍ GUARDAMOS LA NOTA EN LOCALSTORAGE!
+  
+  document.getElementById('endIcon').textContent = won ? '🏆' : '💀';
+  document.getElementById('endTitle').textContent = won ? '¡MISIÓN COMPLETADA!' : 'MISIÓN FALLIDA';
+  document.getElementById('endSub').textContent = won
+    ? `¡Has completado todos los mundos de COMPU RED BOT! Eres un experto en redes.`
+    : `Te quedaste sin vidas. Tu progreso ha sido guardado. ¡Sigue estudiando!`;
+  document.getElementById('endScore').textContent = state.score;
+  showScreen('endScreen');
+  if (won) { launchConfetti(); playCorrectSound(); }
+  else playErrorSound();
+}
+
+function restartGame() {
+  state.score = 0;
+  state.lives = 3;
+  state.currentWorld = 0;
+  state.currentLevel = 0;
+  openWorld(0);
+}
+/* ════════════════════════════════════════════════════
+   LÓGICA DE LA PORTADA
+════════════════════════════════════════════════════ */
+function mostrarPortada() {
+  document.getElementById('modalPortada').style.display = 'flex';
+  playSelectSound(); // Usa el sonido de tu juego
+}
+
+function cerrarPortada() {
+  document.getElementById('modalPortada').style.display = 'none';
+  playSelectSound(); // Usa el sonido de tu juego
+}
+// Iniciar app en la pantalla de rol
+showScreen('roleScreen');
+</script>
+<button id="btnVerPortada" class="btn-portada" onclick="mostrarPortada()">👁 VER PORTADA</button>
+
+<div id="modalPortada" class="modal-portada">
+  <div class="modal-portada-content">
+    <img src="portada.png" alt="Portada Compu Red Bot">
+    <button class="btn-cerrar-portada" onclick="cerrarPortada()">✖ CERRAR</button>
+  </div>
+</div>
+<script
+  src='https://cdn.jotfor.ms/agent/embedjs/019e76cfbac87fcab651e661977b66967a37/embed.js?autoOpenChatIn=1'>
+</script>
+</body>
+</html>
